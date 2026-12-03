@@ -1,0 +1,38 @@
+# Varuna local stack.
+#   docker compose up --build
+#     Fisher PWA  -> http://localhost:3001
+#     Command     -> http://localhost:3002
+#     API         -> http://localhost:8000   (docs at /docs)
+# Backend listens on $PORT (8080 on Cloud Run); compose pins it to 8000 (fixes Varuna bug B5).
+
+services:
+  api:
+    build: ./varuna_backend
+    environment:
+      PORT: "8000"
+      VARUNA_ENV: dev
+      VARUNA_ALLOW_DEV_AUTH: "1"          # local only
+      CORS_ORIGINS: http://localhost:3001,http://localhost:3002
+    env_file:
+      - ./varuna_backend/.env
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  fisher:
+    build: ./varuna_fisher
+    environment:
+      API_BASE_URL: http://localhost:8000
+      DEV_AUTH: "true"
+    ports:
+      - "3001:8080"
+    depends_on: [api]
+
+  command:
+    build: ./varuna_command
+    environment:
+      API_BASE_URL: http://localhost:8000
+      DEV_AUTH: "true"
+    ports:
+      - "3002:8080"
+    depends_on: [api]

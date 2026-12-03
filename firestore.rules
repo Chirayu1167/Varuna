@@ -1,0 +1,20 @@
+rules_version = '2';
+
+// Varuna: ALL sensitive data (roles, SOS, trips, positions, audit) is written and read only by
+// the API server using its own service account. Clients get no direct Firestore access to them,
+// so a user can never write their own `role` (Varuna bug B2).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Public advisories, written by the server only.
+    match /bulletins/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Everything else: deny.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
